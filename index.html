@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<title>IELTS Mentor AI — Master IELTS Writing with AI Feedback</title>
+<meta name="description" content="IELTS Mentor AI is a premium AI-powered platform to master IELTS Writing Task 1 and Task 2 with instant examiner-grade feedback." />
+    <link rel="stylesheet" href="./styl.css">
+<!-- Google Fonts -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<!-- App styles -->
+<!-- Firebase (client SDK, loaded as external libraries — configured inside app.js) -->
+<script type="module" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" defer></script>
+
+<!-- jsPDF, used only for "Download Feedback PDF" -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+<!-- Favicon (inline SVG, no extra file) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233B82F6'/%3E%3Cstop offset='1' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='%2307111F'/%3E%3Ctext x='50' y='66' font-size='54' font-family='Georgia,serif' font-weight='bold' fill='url(%23g)' text-anchor='middle'%3EI%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- ===================== LOADING SCREEN ===================== -->
+<div id="loading-screen" class="loading-screen">
+  <div class="loader-orb">
+    <div class="loader-ring"></div>
+    <div class="loader-ring loader-ring--delay"></div>
+    <span class="loader-mark">IM</span>
+  </div>
+  <p class="loader-text">Preparing your mentor…</p>
+</div>
+
+<!-- ===================== TOAST CONTAINER ===================== -->
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<!-- ===================== NAVIGATION ===================== -->
+<header class="site-header">
+  <div class="nav-shell glass">
+    <a href="#/" class="brand" data-route="/">
+      <span class="brand-mark">IM</span>
+      <span class="brand-name">IELTS Mentor <em>AI</em></span>
+    </a>
+
+    <nav class="nav-links" id="nav-links">
+      <a href="#/" data-route="/" class="nav-link">Home</a>
+      <a href="#/analyzer" data-route="/analyzer" class="nav-link">AI Analyzer</a>
+      <a href="#/task1" data-route="/task1" class="nav-link">Task 1 Guide</a>
+      <a href="#/task2" data-route="/task2" class="nav-link">Task 2 Guide</a>
+      <a href="#/practice" data-route="/practice" class="nav-link">Practice</a>
+      <a href="#/dashboard" data-route="/dashboard" class="nav-link nav-link--auth">Dashboard</a>
+      <a href="#/profile" data-route="/profile" class="nav-link nav-link--auth">Profile</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button id="theme-toggle" class="icon-btn" title="Toggle light / dark mode" aria-label="Toggle theme">
+        <svg id="theme-icon-dark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="theme-icon-light" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+
+      <button id="notif-btn" class="icon-btn" title="Notifications" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notif-dot" class="notif-dot hidden"></span>
+      </button>
+
+      <div id="auth-actions" class="auth-actions">
+        <button class="btn btn--ghost" data-open-modal="login-modal">Log In</button>
+        <button class="btn btn--primary" data-open-modal="signup-modal">Sign Up</button>
+      </div>
+
+      <div id="user-actions" class="user-actions hidden">
+        <button class="user-chip" data-route="/profile">
+          <img id="user-avatar-small" class="user-avatar-small" src="" alt="" />
+          <span id="user-name-small">Learner</span>
+        </button>
+        <button id="logout-btn" class="btn btn--ghost">Log Out</button>
+      </div>
+
+      <button id="hamburger-btn" class="hamburger" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile nav drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <a href="#/" data-route="/" class="mobile-link">Home</a>
+    <a href="#/analyzer" data-route="/analyzer" class="mobile-link">AI Analyzer</a>
+    <a href="#/task1" data-route="/task1" class="mobile-link">Task 1 Guide</a>
+    <a href="#/task2" data-route="/task2" class="mobile-link">Task 2 Guide</a>
+    <a href="#/practice" data-route="/practice" class="mobile-link">Practice</a>
+    <a href="#/dashboard" data-route="/dashboard" class="mobile-link nav-link--auth">Dashboard</a>
+    <a href="#/profile" data-route="/profile" class="mobile-link nav-link--auth">Profile</a>
+    <div class="mobile-auth" id="mobile-auth-actions">
+      <button class="btn btn--ghost btn--block" data-open-modal="login-modal">Log In</button>
+      <button class="btn btn--primary btn--block" data-open-modal="signup-modal">Sign Up</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== MAIN APP ===================== -->
+<main id="app-root">
+
+  <!-- ---------- HOME ---------- -->
+  <section id="page-home" class="page">
+    <div class="hero">
+      <div class="hero-glow hero-glow--1"></div>
+      <div class="hero-glow hero-glow--2"></div>
+      <div class="hero-content">
+        <span class="eyebrow">Powered by Google Gemini</span>
+        <h1 class="hero-title">IELTS Mentor <em>AI</em></h1>
+        <p class="hero-subtitle">Master IELTS Writing using AI-powered feedback.</p>
+        <div class="hero-actions">
+          <button class="btn btn--primary btn--lg" data-route="/analyzer">Start Writing</button>
+          <button class="btn btn--outline btn--lg" data-route="/task1">Learn Task 1</button>
+          <button class="btn btn--outline btn--lg" data-route="/task2">Learn Task 2</button>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-card glass">
+            <span class="stat-value">Band 7+</span>
+            <span class="stat-label">Target Achieved</span>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-value">AI Powered</span>
+            <span class="stat-label">Examiner-grade analysis</span>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-value">Writing Coach</span>
+            <span class="stat-label">Available 24/7</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-wrap">
+      <h2 class="section-title">Everything you need to reach your target band</h2>
+      <div class="feature-grid">
+        <article class="feature-card glass">
+          <div class="feature-icon">✎</div>
+          <h3>AI Essay Analyzer</h3>
+          <p>Submit any Task 1 or Task 2 essay and receive a full band breakdown across all four IELTS criteria in seconds.</p>
+        </article>
+        <article class="feature-card glass">
+          <div class="feature-icon">▤</div>
+          <h3>Structured Courses</h3>
+          <p>Step-by-step lessons for every Task 1 chart type and every Task 2 essay style, with model answers and vocabulary banks.</p>
+        </article>
+        <article class="feature-card glass">
+          <div class="feature-icon">◷</div>
+          <h3>Timed Practice</h3>
+          <p>Simulate real exam conditions with a 40-minute timer, word counter, and instant AI scoring on random prompts.</p>
+        </article>
+        <article class="feature-card glass">
+          <div class="feature-icon">◈</div>
+          <h3>Progress Dashboard</h3>
+          <p>Track your band history, streaks, completed lessons, and achievements as you climb toward your target score.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- AI ANALYZER ---------- -->
+  <section id="page-analyzer" class="page hidden">
+    <div class="section-wrap">
+      <h1 class="page-title">AI Writing Analyzer</h1>
+      <p class="page-subtitle">Write your essay, then let your AI examiner grade it against the official IELTS band descriptors.</p>
+
+      <div class="analyzer-shell glass">
+        <div class="analyzer-controls">
+          <div class="control-group">
+            <label>Task Type</label>
+            <div class="segmented" id="task-type-toggle">
+              <button class="segmented-option active" data-task="task1">Task 1</button>
+              <button class="segmented-option" data-task="task2">Task 2</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="essay-type-group">
+            <label>Task 2 Essay Type</label>
+            <select id="essay-type-select" class="select-input">
+              <option value="opinion">Opinion Essay</option>
+              <option value="discussion">Discussion Essay</option>
+              <option value="adv-dis">Advantages &amp; Disadvantages</option>
+              <option value="problem-solution">Problem Solution</option>
+              <option value="two-part">Two-part Question</option>
+            </select>
+          </div>
+
+          <div class="control-group control-group--grow">
+            <label>Essay Question / Prompt (optional but recommended)</label>
+            <input id="essay-prompt" class="text-input" type="text" placeholder="Paste the exact IELTS question here…" />
+          </div>
+        </div>
+
+        <div class="editor-toolbar">
+          <div class="timer-block">
+            <span class="timer-display" id="timer-display">40:00</span>
+            <button class="btn btn--ghost btn--sm" id="timer-toggle">Start Timer</button>
+            <button class="btn btn--ghost btn--sm" id="timer-reset">Reset</button>
+          </div>
+          <div class="counter-block">
+            <span><strong id="word-count">0</strong> words</span>
+            <span><strong id="char-count">0</strong> characters</span>
+          </div>
+        </div>
+
+        <textarea id="essay-editor" class="essay-editor" placeholder="Start writing your essay here…" spellcheck="true"></textarea>
+
+        <div class="editor-actions">
+          <button class="btn btn--outline" id="save-draft-btn">Save Draft</button>
+          <button class="btn btn--outline" id="clear-editor-btn">Clear</button>
+          <button class="btn btn--primary btn--lg" id="analyze-btn">Analyze with AI</button>
+        </div>
+      </div>
+
+      <!-- Analyzer loading state -->
+      <div id="analyzer-loading" class="analyzer-loading hidden">
+        <div class="loader-orb loader-orb--sm">
+          <div class="loader-ring"></div>
+          <div class="loader-ring loader-ring--delay"></div>
+        </div>
+        <p>Your AI examiner is reading your essay…</p>
+      </div>
+
+      <!-- ---------- AI RESULT PAGE ---------- -->
+      <div id="result-panel" class="result-panel hidden">
+        <div class="result-header glass">
+          <div class="band-ring-wrap">
+            <svg viewBox="0 0 120 120" class="band-ring">
+              <circle cx="60" cy="60" r="52" class="band-ring-track" />
+              <circle cx="60" cy="60" r="52" class="band-ring-fill" id="overall-band-ring" />
+            </svg>
+            <div class="band-ring-value">
+              <span id="overall-band-value">0.0</span>
+              <small>Overall Band</small>
+            </div>
+          </div>
+
+          <div class="score-cards">
+            <div class="score-card">
+              <span class="score-card-label">Task Response</span>
+              <div class="progress-bar"><div class="progress-fill" id="bar-task-response"></div></div>
+              <span class="score-card-value" id="val-task-response">0.0</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Coherence &amp; Cohesion</span>
+              <div class="progress-bar"><div class="progress-fill" id="bar-coherence"></div></div>
+              <span class="score-card-value" id="val-coherence">0.0</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Lexical Resource</span>
+              <div class="progress-bar"><div class="progress-fill" id="bar-lexical"></div></div>
+              <span class="score-card-value" id="val-lexical">0.0</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Grammar</span>
+              <div class="progress-bar"><div class="progress-fill" id="bar-grammar"></div></div>
+              <span class="score-card-value" id="val-grammar">0.0</span>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn--outline btn--sm" id="copy-feedback-btn">Copy Feedback</button>
+            <button class="btn btn--outline btn--sm" id="download-pdf-btn">Download PDF</button>
+            <button class="btn btn--outline btn--sm" id="bookmark-result-btn">Bookmark</button>
+          </div>
+        </div>
+
+        <div class="feedback-accordion" id="feedback-accordion"><!-- populated by app.js --></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- TASK 1 GUIDE ---------- -->
+  <section id="page-task1" class="page hidden">
+    <div class="section-wrap">
+      <h1 class="page-title">Task 1 Writing Course</h1>
+      <p class="page-subtitle">Everything you need to describe visual data with precision and earn Band 7-9 marks.</p>
+      <div class="lesson-grid" id="task1-lesson-grid"><!-- populated by app.js --></div>
+    </div>
+  </section>
+
+  <!-- ---------- TASK 2 GUIDE ---------- -->
+  <section id="page-task2" class="page hidden">
+    <div class="section-wrap">
+      <h1 class="page-title">Task 2 Writing Course</h1>
+      <p class="page-subtitle">Master every essay type IELTS can throw at you, with structures, vocabulary and model answers.</p>
+      <div class="lesson-grid" id="task2-lesson-grid"><!-- populated by app.js --></div>
+    </div>
+  </section>
+
+  <!-- ---------- LESSON DETAIL (shared by Task1 & Task2) ---------- -->
+  <section id="page-lesson" class="page hidden">
+    <div class="section-wrap">
+      <button class="btn btn--ghost btn--sm" id="lesson-back-btn">&larr; Back</button>
+      <div id="lesson-detail-content" class="lesson-detail glass"><!-- populated by app.js --></div>
+    </div>
+  </section>
+
+  <!-- ---------- PRACTICE ---------- -->
+  <section id="page-practice" class="page hidden">
+    <div class="section-wrap">
+      <h1 class="page-title">Practice Questions</h1>
+      <p class="page-subtitle">Draw a random IELTS-style question by category and get instant AI feedback on your answer.</p>
+
+      <div class="category-pills" id="practice-categories"><!-- populated by app.js --></div>
+
+      <div class="practice-shell glass">
+        <div class="practice-question-box">
+          <span class="tag" id="practice-current-category">Education</span>
+          <p id="practice-question-text">Click "New Question" to get started.</p>
+          <button class="btn btn--outline btn--sm" id="practice-new-btn">New Question</button>
+        </div>
+
+        <textarea id="practice-editor" class="essay-editor essay-editor--practice" placeholder="Write your answer to the question above…"></textarea>
+        <div class="editor-toolbar">
+          <div class="counter-block">
+            <span><strong id="practice-word-count">0</strong> words</span>
+          </div>
+        </div>
+        <div class="editor-actions">
+          <button class="btn btn--primary" id="practice-analyze-btn">Analyze Answer</button>
+        </div>
+
+        <div id="practice-loading" class="analyzer-loading hidden">
+          <div class="loader-orb loader-orb--sm">
+            <div class="loader-ring"></div>
+            <div class="loader-ring loader-ring--delay"></div>
+          </div>
+          <p>Grading your practice answer…</p>
+        </div>
+
+        <div id="practice-result" class="result-panel hidden">
+          <div class="result-header glass">
+            <div class="band-ring-wrap">
+              <svg viewBox="0 0 120 120" class="band-ring">
+                <circle cx="60" cy="60" r="52" class="band-ring-track" />
+                <circle cx="60" cy="60" r="52" class="band-ring-fill" id="practice-overall-band-ring" />
+              </svg>
+              <div class="band-ring-value">
+                <span id="practice-overall-band-value">0.0</span>
+                <small>Overall Band</small>
+              </div>
+            </div>
+          </div>
+          <div class="feedback-accordion" id="practice-feedback-accordion"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- DASHBOARD ---------- -->
+  <section id="page-dashboard" class="page hidden">
+    <div class="section-wrap">
+      <h1 class="page-title">Your Dashboard</h1>
+      <p class="page-subtitle">Track your progress toward your target band.</p>
+
+      <div class="dashboard-grid">
+        <div class="dash-card glass">
+          <span class="dash-card-label">Current Band</span>
+          <span class="dash-card-value" id="dash-current-band">—</span>
+        </div>
+        <div class="dash-card glass">
+          <span class="dash-card-label">Essays Completed</span>
+          <span class="dash-card-value" id="dash-essays-count">0</span>
+        </div>
+        <div class="dash-card glass">
+          <span class="dash-card-label">Lessons Completed</span>
+          <span class="dash-card-value" id="dash-lessons-count">0</span>
+        </div>
+        <div class="dash-card glass">
+          <span class="dash-card-label">Daily Streak</span>
+          <span class="dash-card-value" id="dash-streak">0 🔥</span>
+        </div>
+      </div>
+
+      <div class="dashboard-columns">
+        <div class="panel glass">
+          <h3>Weekly Progress</h3>
+          <div class="bar-chart" id="weekly-chart"></div>
+        </div>
+        <div class="panel glass">
+          <h3>Monthly Progress</h3>
+          <div class="bar-chart" id="monthly-chart"></div>
+        </div>
+      </div>
+
+      <div class="panel glass">
+        <h3>Achievements</h3>
+        <div class="achievements-grid" id="achievements-grid"></div>
+      </div>
+
+      <div class="dashboard-columns">
+        <div class="panel glass">
+          <div class="panel-header-row">
+            <h3>Essay History</h3>
+            <input type="search" id="essay-history-search" class="text-input text-input--sm" placeholder="Search essays…" />
+          </div>
+          <div class="history-list" id="essay-history-list"></div>
+        </div>
+        <div class="panel glass">
+          <h3>Bookmarks</h3>
+          <div class="history-list" id="bookmarks-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- PROFILE ---------- -->
+  <section id="page-profile" class="page hidden">
+    <div class="section-wrap section-wrap--narrow">
+      <h1 class="page-title">Profile</h1>
+      <div class="profile-card glass">
+        <div class="profile-avatar-block">
+          <img id="profile-avatar" class="profile-avatar" src="" alt="Avatar" />
+          <label class="btn btn--outline btn--sm" for="avatar-select">Change Avatar</label>
+          <select id="avatar-select" class="select-input select-input--hidden"></select>
+        </div>
+
+        <form id="profile-form" class="profile-form">
+          <div class="control-group">
+            <label>Name</label>
+            <input id="profile-name" class="text-input" type="text" placeholder="Your name" required />
+          </div>
+          <div class="control-group">
+            <label>Country</label>
+            <input id="profile-country" class="text-input" type="text" placeholder="Your country" />
+          </div>
+          <div class="control-group">
+            <label>Target Band</label>
+            <select id="profile-target-band" class="select-input">
+              <option>5.0</option><option>5.5</option><option>6.0</option><option>6.5</option>
+              <option>7.0</option><option>7.5</option><option>8.0</option><option>8.5</option><option>9.0</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Current Band</label>
+            <select id="profile-current-band" class="select-input">
+              <option>4.0</option><option>4.5</option><option>5.0</option><option>5.5</option><option>6.0</option>
+              <option>6.5</option><option>7.0</option><option>7.5</option><option>8.0</option><option>8.5</option><option>9.0</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn--primary btn--block">Save Profile</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===================== AUTH MODALS ===================== -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal glass">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Welcome back</h2>
+    <p class="modal-subtitle">Log in to continue your IELTS journey.</p>
+    <form id="login-form" class="auth-form">
+      <div class="control-group">
+        <label>Email</label>
+        <input type="email" id="login-email" class="text-input" required />
+      </div>
+      <div class="control-group">
+        <label>Password</label>
+        <input type="password" id="login-password" class="text-input" required />
+      </div>
+      <div class="auth-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="remember-me" checked /> Remember me
+        </label>
+        <a href="#" id="forgot-password-link">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">Log In</button>
+      <div class="auth-divider"><span>or</span></div>
+      <button type="button" class="btn btn--outline btn--block" id="google-login-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" style="margin-right:8px;vertical-align:-4px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.6 29.4 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 16 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.3 0 10.1-2 13.7-5.4l-6.3-5.3C29.4 35 26.8 36 24 36c-5.3 0-9.9-3.4-11.5-8.1l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.5-2.4 4.6-4.4 6.1l6.3 5.3C40.5 36.5 44 30.8 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+        Continue with Google
+      </button>
+      <p class="auth-switch">No account yet? <a href="#" data-switch-modal="signup-modal">Sign up</a></p>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="signup-modal">
+  <div class="modal glass">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Create your account</h2>
+    <p class="modal-subtitle">Start improving your IELTS Writing band today.</p>
+    <form id="signup-form" class="auth-form">
+      <div class="control-group">
+        <label>Full Name</label>
+        <input type="text" id="signup-name" class="text-input" required />
+      </div>
+      <div class="control-group">
+        <label>Email</label>
+        <input type="email" id="signup-email" class="text-input" required />
+      </div>
+      <div class="control-group">
+        <label>Password</label>
+        <input type="password" id="signup-password" class="text-input" minlength="6" required />
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">Sign Up</button>
+      <div class="auth-divider"><span>or</span></div>
+      <button type="button" class="btn btn--outline btn--block" id="google-signup-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" style="margin-right:8px;vertical-align:-4px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.6 29.4 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 16 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.3 0 10.1-2 13.7-5.4l-6.3-5.3C29.4 35 26.8 36 24 36c-5.3 0-9.9-3.4-11.5-8.1l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.5-2.4 4.6-4.4 6.1l6.3 5.3C40.5 36.5 44 30.8 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+        Continue with Google
+      </button>
+      <p class="auth-switch">Already have an account? <a href="#" data-switch-modal="login-modal">Log in</a></p>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="forgot-modal">
+  <div class="modal glass">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Reset your password</h2>
+    <p class="modal-subtitle">We'll email you a link to reset your password.</p>
+    <form id="forgot-form" class="auth-form">
+      <div class="control-group">
+        <label>Email</label>
+        <input type="email" id="forgot-email" class="text-input" required />
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">Send Reset Link</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="verify-modal">
+  <div class="modal glass">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Verify your email</h2>
+    <p class="modal-subtitle">We sent a verification link to your inbox. Please verify your email to unlock all features.</p>
+    <button class="btn btn--primary btn--block" id="resend-verification-btn">Resend Verification Email</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
